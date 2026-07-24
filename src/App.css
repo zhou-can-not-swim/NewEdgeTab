@@ -44,7 +44,7 @@ body {
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.25);
+  background: rgba(0, 0, 0, 0.35);
   z-index: 0;
   pointer-events: none;
 }
@@ -188,35 +188,36 @@ body {
 
 /* 单个分类文件夹：毛玻璃卡片 */
 .bookmark-folder {
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 14px;
   padding: 16px 18px 14px;
   min-width: 170px;
   max-width: 260px;
   flex: 1 0 auto;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
   transition: box-shadow 0.25s, border-color 0.25s, background 0.25s;
 }
 
 .bookmark-folder:hover {
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.25);
   border-color: rgba(255, 255, 255, 0.15);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
 }
 
 /* 文件夹标题 */
 .folder-title {
   font-size: 12px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.45);
+  color: rgba(255, 255, 255, 0.55);
   letter-spacing: 0.8px;
   text-transform: uppercase;
   margin-bottom: 10px;
   padding-bottom: 8px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
 }
 
 /* 文件夹内的链接列表 */
@@ -233,12 +234,13 @@ body {
   gap: 8px;
   padding: 5px 8px;
   border-radius: 7px;
-  color: rgba(255, 255, 255, 0.75);
+  color: rgba(255, 255, 255, 0.85);
   text-decoration: none;
   font-size: 13px;
   transition: all 0.15s ease;
   cursor: pointer;
   overflow: hidden;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
 }
 
 .bookmark-link:hover {
