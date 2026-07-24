@@ -6,6 +6,7 @@ import {
   Tooltip
 } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
+import GreetingMessage from './components/GreetingMessage';
 import './App.css';
 
 function App() {
@@ -226,8 +227,8 @@ function App() {
         {/* 时钟 */}
         <div className="clock">{time}</div>
 
-        {/* 问候语 */}
-        <div className="greeting">你好，今天想做什么？</div>
+        {/* 问候语 — 每日一言 + 打字机效果 */}
+        <GreetingMessage />
 
         {/* 搜索引擎选择 */}
         <div className="engine-selector">
