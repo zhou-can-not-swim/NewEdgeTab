@@ -1,25 +1,33 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
+  App as AntApp,
   Input,
   ConfigProvider,
   theme,
-  Tooltip
+  Tooltip,
+  Switch
 } from 'antd';
-import { SearchOutlined } from '@ant-design/icons';
+import { SearchOutlined, EyeOutlined, EyeInvisibleOutlined } from '@ant-design/icons';
 import GreetingMessage from './components/GreetingMessage';
 import './App.css';
 
-function App() {
+function AppContent() {
+  const { message } = AntApp.useApp();
   const [time, setTime] = useState('');
   const [search, setSearch] = useState('');
   const [bookmarkFolders, setBookmarkFolders] = useState([]);
   const [otherBookmarks, setOtherBookmarks] = useState([]);
   const [loaded, setLoaded] = useState(false);
   const [bgImage, setBgImage] = useState('');
-
+  const [modeText,setModeText]=useState("");
   // 记住上次选择的搜索引擎
   const [engine, setEngine] = useState(() => {
     return localStorage.getItem('edgetab_engine') || 'bing';
+  });
+
+  // 无痕模式开关（持久化到 localStorage）
+  const [incognitoMode, setIncognitoMode] = useState(() => {
+    return localStorage.getItem('edgetab_incognito') === '1';
   });
 
   // 搜索引擎列表
@@ -39,6 +47,10 @@ function App() {
       setTime(`${hours}:${minutes}`);
     };
     updateClock();
+    if (localStorage.getItem('edgetab_incognito')!=null || localStorage.getItem('edgetab_incognito')!="") {
+      setModeText(localStorage.getItem('edgetab_incognito') === '1'? "无痕模式":"有痕模式")
+    }
+
     const timer = setInterval(updateClock, 1000);
     return () => clearInterval(timer);
   }, []);
@@ -155,12 +167,44 @@ function App() {
     setLoaded(true);
   };
 
-  // 处理搜索
+  // 处理搜索（打开方式跟随无痕开关）
   const handleSearch = (e) => {
     e.preventDefault();
     if (search.trim()) {
       const target = searchEngines.find(s => s.key === engine);
-      window.location.href = `${target.url}${encodeURIComponent(search)}`;
+      openUrl(`${target.url}${encodeURIComponent(search)}`);
+    }
+  };
+
+  // 打开链接：无痕模式 → 无痕窗口；正常模式 → 普通新标签
+  const openUrl = (url) => {
+    if (incognitoMode && typeof chrome !== 'undefined' && chrome.windows?.create) {
+      chrome.windows.create({ url, incognito: true });
+    } else {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+  };
+
+  // 收藏夹链接点击
+  const handleBookmarkClick = (e, url) => {
+    e.preventDefault();
+    openUrl(url);
+  };  
+
+  // 切换无痕模式
+  const handleIncognitoChange = (checked) => {
+    setIncognitoMode(checked);
+    console.log(checked);
+    
+    localStorage.setItem('edgetab_incognito', checked ? '1' : '0');
+    setModeText(localStorage.getItem('edgetab_incognito') === '1'? "无痕模式":"有痕模式")
+    // 开启时检查扩展是否允许在无痕/InPrivate 中运行
+    if (checked && typeof chrome !== 'undefined' && chrome.extension?.isAllowedIncognitoAccess) {
+      chrome.extension.isAllowedIncognitoAccess((allowed) => {
+        if (!allowed) {
+          message.warning('无痕模式需要先在扩展管理页开启“允许在 InPrivate 中运行”，否则将按普通模式打开');
+        }
+      });
     }
   };
 
@@ -202,27 +246,29 @@ function App() {
   };
 
   return (
-    <ConfigProvider
-      theme={{
-        algorithm: theme.defaultAlgorithm,
-        token: {
-          colorPrimary: '#1677ff',
-          colorBgBase: 'transparent',
-          colorTextBase: '#1f1f1f',
-        },
-      }}
+    <div
+      className="container"
+      style={bgImage ? {
+        backgroundImage: `url(${bgImage})`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        backgroundRepeat: 'no-repeat',
+      } : {}}
     >
-      <div
-        className="container"
-        style={bgImage ? {
-          backgroundImage: `url(${bgImage})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          backgroundRepeat: 'no-repeat',
-        } : {}}
-      >
         {/* 背景遮罩，让文字在图片上依然清晰 */}
         <div className="bg-overlay" />
+
+        {/* 无痕模式开关 */}
+        <div className="incognito-toggle">
+          <span className="incognito-label">{modeText}</span>
+          <Switch
+            checked={incognitoMode}
+            onChange={handleIncognitoChange}
+            checkedChildren={<EyeInvisibleOutlined style={{ fontSize: 10 }} />}
+            unCheckedChildren={<EyeOutlined style={{ fontSize: 10 }} />}
+            style={incognitoMode ? { background: 'rgba(10, 10, 10, 0.9)' } : undefined}
+          />
+        </div>
 
         {/* 时钟 */}
         <div className="clock">{time}</div>
@@ -281,6 +327,7 @@ function App() {
                               target="_blank"
                               rel="noopener noreferrer"
                               className="bookmark-link"
+                              onClick={(e) => handleBookmarkClick(e, link.url)}
                             >
                               <FaviconImg url={link.url} domain={getDomain(link.url)} />
                               <span className="link-title">{link.title}</span>
@@ -304,6 +351,7 @@ function App() {
                             target="_blank"
                             rel="noopener noreferrer"
                             className="bookmark-link"
+                            onClick={(e) => handleBookmarkClick(e, link.url)}
                           >
                             <FaviconImg url={link.url} domain={getDomain(link.url)} />
                             <span className="link-title">{link.title}</span>
@@ -317,9 +365,25 @@ function App() {
             )}
           </div>
         )}
-      </div>
-    </ConfigProvider>
+    </div>
   );
 }
 
-export default App;
+export default function App() {
+  return (
+    <ConfigProvider
+      theme={{
+        algorithm: theme.defaultAlgorithm,
+        token: {
+          colorPrimary: '#1677ff',
+          colorBgBase: 'transparent',
+          colorTextBase: '#1f1f1f',
+        },
+      }}
+    >
+      <AntApp>
+        <AppContent />
+      </AntApp>
+    </ConfigProvider>
+  );
+}
